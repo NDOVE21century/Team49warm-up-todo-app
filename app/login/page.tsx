@@ -11,7 +11,7 @@ export default function LoginPage() {
         <span>warm up</span>
       </Link>
       <section className="auth-card">
-        <p className="eyebrow">WELCOME BACK</p>
+        <p className="eyebrow">WELCOME TO ATFTEAM49,WE LOVE YOU KUDOS</p>
         <h1>Good to see you.</h1>
         <p className="auth-description">Log in and pick up where you left off.</p>
         <AuthForm mode="login" />
