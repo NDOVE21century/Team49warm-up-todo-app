@@ -1,3 +1,12 @@
+# Public application URL
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
+
+# Public Supabase project URL
+NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
+
+# Public publishable key (safe for browser use)
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable-key>
+
 .next/
 node_modules/
 .env*
