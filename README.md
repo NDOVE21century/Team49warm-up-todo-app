@@ -25,15 +25,17 @@ A calm, server-backed to-do list app with email/password accounts. Lists and ite
 
 By default, Supabase may require email confirmation after signup. The app handles the confirmation callback; for a quick local exercise, you can turn off email confirmations under **Authentication → Providers → Email**.
 
-## Deploy
+## Deploy to production
 
-1. Import this repository into Vercel.
-2. Add `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to the Vercel project’s environment variables for Preview and Production. Set the site URL to your production domain in Production and the matching deployment URL for Preview.
-3. In Supabase **Authentication → URL Configuration**, set the production Site URL and allow `https://YOUR-DOMAIN/auth/callback` (also add the Vercel preview callback URL if you use previews).
-4. Deploy from Vercel, then test sign-up, confirmation/login, list and item actions, refresh, and logout on the deployed URL.
-5. Test isolation with two accounts. Do not rely only on the UI: the migration’s RLS policies enforce ownership in the database.
+This app requires a Next.js server for authentication, server actions, and Supabase access. Deploy it to Vercel (or another Next.js server host); GitHub Pages is not compatible with this app and cannot serve it as a static site.
 
-The GitHub Actions workflow runs lint and a production build on pushes to `main` and pull requests.
+1. Import this repository into Vercel, or connect the repository to your existing Vercel project. Keep the framework preset as **Next.js** and the root directory at the repository root.
+2. In Vercel **Settings → Environment Variables**, set `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_ANON_KEY` for Production and Preview. Set `NEXT_PUBLIC_SITE_URL` to the app's public origin (for example, `https://your-app.vercel.app`), not to the Vercel dashboard URL. Use the matching deployment origin for Preview.
+3. In Supabase **Authentication → URL Configuration**, set the Site URL to the production app origin and add `https://your-app.vercel.app/auth/callback` to the allowed redirect URLs. Add the appropriate preview callback URL if you use Vercel previews.
+4. Deploy from Vercel and test sign-up, confirmation/login, list and item actions, refresh, and logout on the deployed URL. Vercel can automatically create Production deployments from pushes to the configured production branch and Preview deployments for pull requests.
+5. Test isolation with two accounts. Do not rely only on the UI: the migration's RLS policies enforce ownership in the database.
+
+GitHub Actions runs lint and a production build on pushes to `main` and pull requests.
 
 ## Data and access control
 

@@ -1,7 +1,5 @@
 #!/usr/bin/env node
 
-const { spawn } = require('node:child_process')
-
 const env = { ...process.env }
 
 ;(async() => {
@@ -14,7 +12,8 @@ const env = { ...process.env }
   await exec(process.argv.slice(2).join(' '))
 })()
 
-function exec(command) {
+async function exec(command) {
+  const { spawn } = await import('node:child_process')
   const child = spawn(command, { shell: true, stdio: 'inherit', env })
   return new Promise((resolve, reject) => {
     child.on('exit', code => {
