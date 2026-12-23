@@ -6,7 +6,7 @@ A calm, server-backed to-do list app with email/password accounts. Lists and ite
 
 - Next.js App Router and React
 - Supabase Auth and Postgres
-- Vercel deployment
+- Vercel and Netlify deployments
 
 ## Run locally
 
@@ -25,15 +25,18 @@ A calm, server-backed to-do list app with email/password accounts. Lists and ite
 
 By default, Supabase may require email confirmation after signup. The app handles the confirmation callback; for a quick local exercise, you can turn off email confirmations under **Authentication → Providers → Email**.
 
-## Deploy
+## Deploy to production
 
-1. Import this repository into Vercel.
-2. Add `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to the Vercel project’s environment variables for Preview and Production. Set the site URL to your production domain in Production and the matching deployment URL for Preview.
-3. In Supabase **Authentication → URL Configuration**, set the production Site URL and allow `https://YOUR-DOMAIN/auth/callback` (also add the Vercel preview callback URL if you use previews).
-4. Deploy from Vercel, then test sign-up, confirmation/login, list and item actions, refresh, and logout on the deployed URL.
-5. Test isolation with two accounts. Do not rely only on the UI: the migration’s RLS policies enforce ownership in the database.
+This app requires a Next.js server for authentication, server actions, and Supabase access. GitHub Pages is not compatible with this app and cannot serve it as a static site. The repository can deploy independently to both Vercel and Netlify from the same production branch.
 
-The GitHub Actions workflow runs lint and a production build on pushes to `main` and pull requests.
+1. Connect this repository to a Vercel project and a Netlify site. Set each provider's production branch to `main` (or the branch you use for production) and the base/root directory to the repository root.
+2. Keep Vercel's framework preset as **Next.js**. In Netlify, use its Next.js framework/runtime detection, set the build command to `npm run build`, and leave the publish directory unset; do not configure a static export.
+3. In both providers' Production environment variables, set `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Set `NEXT_PUBLIC_SITE_URL` separately for each provider to that deployment's public origin (for example, the Vercel domain in Vercel and the `netlify.app` domain in Netlify), not to either provider's dashboard URL. Configure corresponding Preview variables if you use preview deployments.
+4. In Supabase **Authentication → URL Configuration**, set the Site URL to your preferred production origin and add both production callback URLs (`https://YOUR-VERCEL-DOMAIN/auth/callback` and `https://YOUR-NETLIFY-DOMAIN/auth/callback`) to the allowed redirect URLs. Add preview callback URLs if you use previews.
+5. Deploy from the production branch on both providers and test sign-up, confirmation/login, list and item actions, refresh, and logout on each URL. Both providers can create production deployments from pushes to the configured branch and preview deployments for pull requests.
+6. Test isolation with two accounts. Do not rely only on the UI: the migration's RLS policies enforce ownership in the database.
+
+GitHub Actions runs lint and a production build on pushes to `main` and pull requests.
 
 ## Data and access control
 
