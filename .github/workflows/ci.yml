@@ -11,7 +11,7 @@ jobs:
     env:
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
       NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: public-placeholder-for-build
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: public-placeholder-for-build
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
