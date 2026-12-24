@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AuthForm } from "../auth-form";
 
-export const metadata = { title: "Create an account — GEOHEALTH INSIGHT" };
+export const metadata = { title: "Create an account — Warm Up" };
 
 export default function SignupPage() {
   return (
