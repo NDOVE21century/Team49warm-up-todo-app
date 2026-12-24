@@ -23,6 +23,7 @@ export function MutationForm({
     <form action={formAction} className={className} onSubmit={onSubmit}>
       {children}
       {state.error && <span className="inline-error" role="alert">{state.error}</span>}
+      {state.message && <span className="inline-success" role="status">{state.message}</span>}
       {pending && <span className="sr-only" aria-live="polite">Saving</span>}
     </form>
   );

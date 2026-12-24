@@ -6,7 +6,16 @@ export async function GET(request: NextRequest) {
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL("/", request.url));
+    if (!error) {
+      const next = request.nextUrl.searchParams.get("next");
+      const redirectUrl = next?.startsWith("/") && !next.startsWith("//")
+        ? new URL(next, request.url)
+        : new URL("/", request.url);
+      if (redirectUrl.origin !== request.nextUrl.origin) {
+        return NextResponse.redirect(new URL("/", request.url));
+      }
+      return NextResponse.redirect(redirectUrl);
+    }
   }
   return NextResponse.redirect(new URL("/login?error=confirmation", request.url));
 }

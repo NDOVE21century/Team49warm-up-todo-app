@@ -28,6 +28,13 @@ function untrimmedField(formData: FormData, name: string) {
   return typeof value === "string" ? value : "";
 }
 
+function validDate(value: string) {
+  if (!value) return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
+}
+
 function fail(message: string): ActionState {
   return { error: message };
 }
@@ -85,6 +92,55 @@ export async function signUp(
   return { message: "Check your email to confirm your account, then log in." };
 }
 
+export async function resetPassword(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const email = field(formData, "email");
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return fail("Enter a valid email address.");
+  }
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!siteUrl) throw new Error("NEXT_PUBLIC_SITE_URL must be configured for password reset.");
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${siteUrl.replace(/\/$/, "")}/auth/callback?next=/reset-password%3Fupdate%3D1`,
+  });
+  if (error) return fail("Could not send a password reset email. Try again.");
+  return { message: "If an account exists for that email, a reset link is on its way." };
+}
+
+export async function updatePassword(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const password = untrimmedField(formData, "password");
+  if (password.length < 8) return fail("Use a password with at least 8 characters.");
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return fail("Your reset link has expired. Request a new one.");
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return fail("Could not update your password. Request a new reset link.");
+  redirect("/");
+}
+
+export async function signInWithProvider(formData: FormData) {
+  const provider = field(formData, "provider");
+  if (provider !== "google" && provider !== "github") {
+    throw new Error("Unsupported sign-in provider.");
+  }
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!siteUrl) throw new Error("NEXT_PUBLIC_SITE_URL must be configured for OAuth sign-in.");
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider,
+    options: { redirectTo: `${siteUrl.replace(/\/$/, "")}/auth/callback` },
+  });
+  if (error) throw new Error(`Could not start ${provider} sign-in: ${error.message}`);
+  if (!data.url) throw new Error(`Could not start ${provider} sign-in.`);
+  redirect(data.url);
+}
+
 export async function signOut() {
   const supabase = await createClient();
   const { error } = await supabase.auth.signOut();
@@ -140,12 +196,24 @@ export async function createItem(
 ): Promise<ActionState> {
   const listId = field(formData, "list_id");
   const text = field(formData, "text");
+  const dueDate = field(formData, "due_date");
   if (!listId || !text) return fail("Enter an item before adding it.");
   if (text.length > 240) return fail("Items must be 240 characters or fewer.");
+  if (!validDate(dueDate)) return fail("Enter a valid due date.");
   const { supabase } = await getAuthenticatedClient();
+  const { data: lastItem, error: orderError } = await supabase
+    .from("items")
+    .select("position")
+    .eq("list_id", listId)
+    .order("position", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (orderError) return databaseError(orderError.message);
   const { error } = await supabase.from("items").insert({
     list_id: listId,
     text,
+    due_date: dueDate || null,
+    position: (lastItem?.position ?? -1) + 1,
   });
   if (error) return databaseError(error.message);
   revalidatePath("/");
@@ -158,10 +226,15 @@ export async function updateItem(
 ): Promise<ActionState> {
   const id = field(formData, "item_id");
   const text = field(formData, "text");
+  const dueDate = field(formData, "due_date");
   if (!id || !text) return fail("Item text cannot be empty.");
   if (text.length > 240) return fail("Items must be 240 characters or fewer.");
+  if (!validDate(dueDate)) return fail("Enter a valid due date.");
   const { supabase } = await getAuthenticatedClient();
-  const { error } = await supabase.from("items").update({ text }).eq("id", id);
+  const { error } = await supabase
+    .from("items")
+    .update({ text, due_date: dueDate || null })
+    .eq("id", id);
   if (error) return databaseError(error.message);
   revalidatePath("/");
   return {};
@@ -197,4 +270,66 @@ export async function deleteItem(
   if (error) return databaseError(error.message);
   revalidatePath("/");
   return {};
+}
+
+export async function clearCompleted(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const listId = field(formData, "list_id");
+  if (!listId) return fail("Select a list first.");
+  const { supabase } = await getAuthenticatedClient();
+  const { error } = await supabase
+    .from("items")
+    .delete()
+    .eq("list_id", listId)
+    .eq("is_done", true);
+  if (error) return databaseError(error.message);
+  revalidatePath("/");
+  return {};
+}
+
+export async function persistItemOrder(
+  listId: string,
+  itemIds: string[],
+): Promise<ActionState> {
+  if (!listId || !Array.isArray(itemIds) || itemIds.some((id) => typeof id !== "string") ||
+    new Set(itemIds).size !== itemIds.length) {
+    return fail("Could not reorder these items.");
+  }
+  const { supabase } = await getAuthenticatedClient();
+  const { error } = await supabase.rpc("reorder_list_items", {
+    target_list_id: listId,
+    ordered_item_ids: itemIds,
+  });
+  if (error) return databaseError(error.message);
+  revalidatePath("/");
+  return {};
+}
+
+export async function shareList(
+  _state: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const listId = field(formData, "list_id");
+  const email = field(formData, "email");
+  if (!listId || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return fail("Enter a valid email address.");
+  }
+  const { supabase } = await getAuthenticatedClient();
+  const { error } = await supabase.rpc("share_list_with_email", {
+    target_list_id: listId,
+    target_email: email,
+  });
+  if (error) {
+    if (error.message.includes("LIST_NOT_FOUND")) {
+      return fail("Could not share this list. Check the email and confirm you own the list.");
+    }
+    if (error.message.includes("CANNOT_SHARE_WITH_SELF")) {
+      return fail("You already own this list.");
+    }
+    return databaseError("Could not share this list. Check the email and try again.");
+  }
+  revalidatePath("/");
+  return { message: `List shared with ${email}.` };
 }

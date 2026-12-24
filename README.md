@@ -1,6 +1,6 @@
 # Warm Up
 
-A calm, server-backed to-do list app with email/password accounts. Lists and items are stored in Supabase Postgres and protected with row-level security (RLS), so each account can only access its own data.
+A calm, server-backed to-do list app with email and social sign-in. Lists and items are stored in Supabase Postgres and protected with row-level security (RLS), so accounts can access their own lists and lists explicitly shared with them.
 
 ## Stack
 
@@ -11,10 +11,11 @@ A calm, server-backed to-do list app with email/password accounts. Lists and ite
 ## Run locally
 
 1. Create a Supabase project.
-2. In the Supabase SQL Editor, run [`supabase/migrations/20261214000000_initial_schema.sql`](supabase/migrations/20261214000000_initial_schema.sql).
+2. In the Supabase SQL Editor, run the migrations in order: [`20261214000000_initial_schema.sql`](supabase/migrations/20261214000000_initial_schema.sql), then [`20261224000000_todo_features.sql`](supabase/migrations/20261224000000_todo_features.sql).
 3. Copy `.env.example` to `.env.local` and set the app URL (`http://localhost:3000` locally), Supabase project URL, and publishable/anon key. These are public client credentials; never put a service-role key in the app.
 4. In Supabase **Authentication → URL Configuration**, set the site URL to your local app URL and allow the callback URL `http://localhost:3000/auth/callback`.
-5. Install and start the app:
+5. To enable social sign-in, configure the Google and/or GitHub provider in Supabase **Authentication → Providers** and add its provider callback URL to the provider's OAuth app. Password reset uses Supabase email delivery and the same app callback route.
+6. Install and start the app:
 
    ```sh
    npm install
@@ -36,11 +37,24 @@ This app requires a Next.js server for authentication, server actions, and Supab
 5. Deploy from the production branch on both providers and test sign-up, confirmation/login, list and item actions, refresh, and logout on each URL. Both providers can create production deployments from pushes to the configured branch and preview deployments for pull requests.
 6. Test isolation with two accounts. Do not rely only on the UI: the migration's RLS policies enforce ownership in the database.
 
-GitHub Actions runs lint and a production build on pushes to `main` and pull requests.
+GitHub Actions runs tests, lint, and a production build on every push and pull request.
+
+## Features
+
+- Add optional due dates to items; unfinished items past their date are highlighted as overdue.
+- Drag items to reorder them, or use the labeled move-up and move-down buttons with a keyboard.
+- Filter each list by All, Open, or Done, and clear completed items.
+- Share a list with an email address belonging to an existing account. Collaborators can edit its items; only the owner can rename, delete, or share it.
+- Toggle dark mode; the choice is saved in this browser.
+- Sign in with email/password, Google, or GitHub, and request a password reset by email.
+- Interactive controls have labels and focus styles for keyboard and screen-reader access.
+
+Automated unit tests run alongside lint and the production build on every push and pull request. Run them locally with `npm test`.
 
 ## Data and access control
 
 - `lists.user_id` associates each list with its owner.
 - `items.list_id` associates each item with its list; deleting a list cascades to its items.
-- RLS policies require an authenticated owner for every list operation and verify list ownership for item operations.
+- `list_members` stores explicit shares; its RLS policies and the list/item policies restrict access to owners and invited accounts.
+- List deletion remains owner-only; shared users can read the list and collaborate on its items.
 - Server actions check the signed-in user and database policies independently enforce access.
