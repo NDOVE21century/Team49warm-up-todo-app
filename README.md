@@ -12,7 +12,7 @@ A calm, server-backed to-do list app with email/password accounts. Lists and ite
 
 1. Create a Supabase project.
 2. In the Supabase SQL Editor, run [`supabase/migrations/20261214000000_initial_schema.sql`](supabase/migrations/20261214000000_initial_schema.sql).
-3. Copy `.env.example` to `.env.local` and set the app URL (`http://localhost:3000` locally), Supabase project URL, and publishable/anon key. These are public client credentials; never put a service-role key in the app.
+3. Copy `.env.example` to `.env.local` and set the app URL (`http://localhost:3000` locally), Supabase project URL, and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. This is a public client credential; never put a service-role key in the app.
 4. In Supabase **Authentication → URL Configuration**, set the site URL to your local app URL and allow the callback URL `http://localhost:3000/auth/callback`.
 5. Install and start the app:
 
@@ -31,7 +31,7 @@ This app requires a Next.js server for authentication, server actions, and Supab
 
 1. Connect this repository to a Vercel project and a Netlify site. Set each provider's production branch to `main` (or the branch you use for production) and the base/root directory to the repository root.
 2. Keep Vercel's framework preset as **Next.js**. In Netlify, use its Next.js framework/runtime detection, set the build command to `npm run build`, and leave the publish directory unset; do not configure a static export.
-3. In both providers' Production environment variables, set `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Set `NEXT_PUBLIC_SITE_URL` separately for each provider to that deployment's public origin (for example, the Vercel domain in Vercel and the `netlify.app` domain in Netlify), not to either provider's dashboard URL. Configure corresponding Preview variables if you use preview deployments.
+3. In both providers' Production environment variables, set `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Set `NEXT_PUBLIC_SITE_URL` separately for each provider to that deployment's public origin (for example, the Vercel domain in Vercel and the `netlify.app` domain in Netlify), not to either provider's dashboard URL. Configure corresponding Preview variables if you use preview deployments.
 4. In Supabase **Authentication → URL Configuration**, set the Site URL to your preferred production origin and add both production callback URLs (`https://YOUR-VERCEL-DOMAIN/auth/callback` and `https://YOUR-NETLIFY-DOMAIN/auth/callback`) to the allowed redirect URLs. Add preview callback URLs if you use previews.
 5. Deploy from the production branch on both providers and test sign-up, confirmation/login, list and item actions, refresh, and logout on each URL. Both providers can create production deployments from pushes to the configured branch and preview deployments for pull requests.
 6. Test isolation with two accounts. Do not rely only on the UI: the migration's RLS policies enforce ownership in the database.
