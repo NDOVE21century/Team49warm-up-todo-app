@@ -86,14 +86,6 @@ export async function signUp(
   return { message: "Check your email to confirm your account, then log in." };
 }
 
-export async function signOut() {
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signOut();
-  if (error) throw new Error(`Could not sign out: ${error.message}`);
-  revalidatePath("/", "layout");
-  redirect("/login");
-}
-
 export async function createList(
   _state: ActionState,
   formData: FormData,

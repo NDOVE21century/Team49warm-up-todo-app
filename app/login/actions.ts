@@ -16,3 +16,12 @@ export async function login(formData: FormData) {
   revalidatePath("/", "layout");
   redirect("/");
 }
+
+export async function logout() {
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signOut();
+  if (error) throw new Error(`Could not sign out: ${error.message}`);
+
+  revalidatePath("/", "layout");
+  redirect("/login");
+}

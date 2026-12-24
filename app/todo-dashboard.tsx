@@ -8,10 +8,10 @@ import {
   deleteItem,
   deleteList,
   renameList,
-  signOut,
   toggleItem,
   updateItem,
 } from "./actions";
+import { logout } from "@/app/login/actions";
 import { MutationForm } from "./mutation-form";
 
 type TodoItem = {
@@ -45,7 +45,7 @@ export function TodoDashboard({
         </Link>
         <div className="account">
           <span className="account-email">{email}</span>
-          <form action={signOut}>
+          <form action={logout}>
             <button type="submit" className="text-button">Log out</button>
           </form>
         </div>
