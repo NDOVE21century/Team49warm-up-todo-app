@@ -47,6 +47,7 @@ export async function signIn(
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return fail("That email and password combination is not valid.");
+  revalidatePath("/", "layout");
   redirect("/");
 }
 
@@ -89,6 +90,7 @@ export async function signOut() {
   const supabase = await createClient();
   const { error } = await supabase.auth.signOut();
   if (error) throw new Error(`Could not sign out: ${error.message}`);
+  revalidatePath("/", "layout");
   redirect("/login");
 }
 
